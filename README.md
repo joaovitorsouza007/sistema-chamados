@@ -26,6 +26,9 @@ Aplicação funcional com autenticação, autorização e segurança, garantindo
 | RS09 | Validação | Validação obrigatória no servidor |
 | RS10 | Escalonamento de privilégios | Perfil nunca aceito do formulário público |
 
+> **Auditoria de segurança:** 12/12 testes do checklist oficial aprovados.
+> Resultados em [`docs/TESTES.md`](docs/TESTES.md).
+
 ## Stack
 
 - PHP (puro, sem framework)
