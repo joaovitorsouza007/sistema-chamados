@@ -9,8 +9,12 @@ require_once __DIR__ . '/../includes/layout.php';
 require_admin();
 $user = current_user();
 
-$chamados = listar_chamados(null);
-$contagem = contar_por_status(null);
+$filtros   = ler_filtros_chamados();
+$porPagina = 10;
+$total     = contar_chamados(null, $filtros);
+$pag       = calcular_paginacao($total, $porPagina, (int) $filtros['pagina']);
+$chamados  = listar_chamados(null, $filtros, $porPagina, $pag['offset']);
+$contagem  = contar_por_status(null);
 
 page_header('Painel administrativo');
 ?>
@@ -33,12 +37,17 @@ page_header('Painel administrativo');
 
 <section class="card">
     <div class="card-head">
-        <h1>Todos os chamados</h1>
-        <span class="muted"><?= count($chamados) ?> chamado(s)</span>
+        <div>
+            <h1>Todos os chamados</h1>
+            <p class="muted"><?= (int) $pag['total'] ?> chamado(s) encontrado(s)</p>
+        </div>
+        <a class="btn btn-secondary" href="admin-auditoria.php">Ver auditoria</a>
     </div>
 
+    <?php render_filtros_chamados('admin.php', $filtros); ?>
+
     <?php if (!$chamados): ?>
-        <p class="muted">Nenhum chamado cadastrado.</p>
+        <p class="muted">Nenhum chamado encontrado com os filtros atuais.</p>
     <?php else: ?>
         <div class="table-wrap">
             <table class="table">
@@ -76,6 +85,7 @@ page_header('Painel administrativo');
                 </tbody>
             </table>
         </div>
+        <?php render_paginacao($pag, $filtros); ?>
     <?php endif; ?>
 </section>
 <?php page_footer(); ?>

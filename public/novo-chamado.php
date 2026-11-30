@@ -51,6 +51,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             ':status'     => STATUS_PENDENTE,
         ]);
 
+        $novoId = (int) db()->lastInsertId();
+        audit_log('chamado_criado', [
+            'entidade'    => 'ticket',
+            'entidade_id' => $novoId,
+            'detalhe'     => $titulo,
+        ]);
+
         flash_set('Chamado aberto com sucesso.');
         header('Location: ' . home_for($user['perfil']));
         exit;

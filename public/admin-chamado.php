@@ -37,6 +37,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $stmt = db()->prepare('UPDATE tickets SET status = :status WHERE id = :id');
             $stmt->execute([':status' => $novoStatus, ':id' => (int) $chamado['id']]);
 
+            audit_log('chamado_status', [
+                'entidade'    => 'ticket',
+                'entidade_id' => (int) $chamado['id'],
+                'detalhe'     => $chamado['status'] . ' -> ' . $novoStatus,
+            ]);
+
             flash_set('Status atualizado.');
             header('Location: admin-chamado.php?id=' . (int) $chamado['id']);
             exit;
@@ -50,6 +56,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $stmt = db()->prepare('UPDATE tickets SET resposta = :resposta WHERE id = :id');
             $stmt->execute([':resposta' => $resposta, ':id' => (int) $chamado['id']]);
 
+            audit_log('chamado_resposta', [
+                'entidade'    => 'ticket',
+                'entidade_id' => (int) $chamado['id'],
+                'detalhe'     => $chamado['titulo'],
+            ]);
+
             flash_set('Resposta registrada.');
             header('Location: admin-chamado.php?id=' . (int) $chamado['id']);
             exit;
@@ -57,6 +69,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif ($acao === 'excluir') {
         $stmt = db()->prepare('DELETE FROM tickets WHERE id = :id');
         $stmt->execute([':id' => (int) $chamado['id']]);
+
+        audit_log('chamado_excluido', [
+            'entidade'    => 'ticket',
+            'entidade_id' => (int) $chamado['id'],
+            'detalhe'     => $chamado['titulo'] . ' (autor: ' . $chamado['autor_nome'] . ')',
+        ]);
 
         flash_set('Chamado excluído.');
         header('Location: admin.php');

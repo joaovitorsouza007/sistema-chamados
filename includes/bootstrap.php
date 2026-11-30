@@ -11,5 +11,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/tickets.php';
+require_once __DIR__ . '/audit.php';
 
 start_secure_session();
+enforce_session_timeout();

@@ -14,7 +14,7 @@ Atualizado a cada etapa do desenvolvimento.
 | RS05 | XSS | ✅ Implementado | `e()` (htmlspecialchars) em toda saída de dados |
 | RS06 | IDOR | ✅ Implementado | `pode_acessar_chamado()` / `pode_editar_chamado()` em `includes/tickets.php`; verificações em `chamado.php` e `editar-chamado.php` |
 | RS07 | CSRF | ✅ Implementado | `csrf_field()` / `require_csrf()` em todos os POST |
-| RS08 | Segurança da sessão | ✅ Implementado | `session_regenerate_id(true)` no login; `session_destroy()` no logout; cookie HttpOnly + SameSite |
+| RS08 | Segurança da sessão | ✅ Implementado | `session_regenerate_id(true)` no login; `session_destroy()` no logout; cookie HttpOnly + SameSite; timeout por inatividade |
 | RS09 | Validação de dados | ✅ Implementado | Validação server-side no cadastro (nome, e-mail, senha) |
 | RS10 | Escalonamento de privilégios | ✅ Implementado | Cadastro grava `perfil = 'funcionario'` fixo, ignorando qualquer campo enviado |
 
@@ -58,6 +58,8 @@ Atualizado a cada etapa do desenvolvimento.
 - `session_regenerate_id(true)` após login (previne fixação de sessão).
 - `session_destroy()` + limpeza do cookie no logout.
 - Cookie com `HttpOnly`, `SameSite=Lax` e `Secure` automático sob HTTPS.
+- `enforce_session_timeout()` encerra a sessão após **30 minutos** de inatividade
+  e redireciona para `login.php?expirou=1`.
 
 ### RS09 — Validação
 - Nome: 3 a 100 caracteres.
@@ -70,27 +72,82 @@ Atualizado a cada etapa do desenvolvimento.
 - Mesmo que um atacante envie `perfil=administrador` na requisição, o back-end ignora e grava `funcionario`.
 - O administrador só existe via `scripts/seed.php`.
 
+## Desafios adicionais implementados
+
+### Bloqueio temporário por tentativas de login
+- **Regra:** 5 tentativas inválidas consecutivas bloqueiam a conta por 15 minutos.
+- **Implementação:** `user_is_locked()`, `register_login_failure()` e
+  `reset_login_failures()` em `includes/auth.php`; colunas
+  `users.failed_attempts` e `users.locked_until`.
+- **Detalhes:** o contador só é incrementado para e-mails existentes; a mensagem
+  exibida continua genérica para não revelar a existência da conta. Um login
+  bem-sucedido zera o contador e o bloqueio. O bloqueio é verificado **antes**
+  da comparação de senha.
+- **Auditoria:** falhas geram `login_falha`; tentativas durante o bloqueio geram
+  `login_bloqueado`.
+
+### Registro de auditoria das ações
+- **Tabela:** `audit_log(id, user_id, acao, entidade, entidade_id, detalhe, ip, created_at)`.
+- **Implementação:** `audit_log()` em `includes/audit.php`, chamada em login,
+  logout, cadastro, criação/edição/exclusão de chamados, alteração de status e
+  resposta do administrador.
+- **Privacidade/integridade:** `user_id` é anulável (`ON DELETE SET NULL`), então
+  o histórico permanece mesmo se o usuário for removido. O `detalhe` é truncado
+  em 255 caracteres e nunca contém senhas.
+- **Interface:** página `public/admin-auditoria.php`, restrita ao administrador
+  (`require_admin()`), com filtro por ação e paginação.
+
+### Expiração de sessão por inatividade
+- **Regra:** 30 minutos sem requisições encerram a sessão.
+- **Implementação:** `enforce_session_timeout()` em `includes/auth.php`, chamada
+  no `bootstrap.php`; `login_user()` grava `last_activity` e cada requisição
+  autenticada o atualiza.
+- **UX:** redireciona para `login.php?expirou=1`, que exibe um aviso claro.
+
+### Pesquisa, filtros e paginação
+- **Filtros:** busca textual (título/descrição), status, categoria e prioridade.
+- **Segurança:** valores de status/categoria/prioridade são validados contra
+  listas fixas (`STATUSES`, `CATEGORIAS`, `PRIORIDADES`); a busca é sempre
+  parametrizada. Valores inválidos são simplesmente ignorados.
+- **Paginação:** `LIMIT`/`OFFSET` vinculados como `PDO::PARAM_INT`;
+  `calcular_paginacao()` limita a página ao intervalo válido.
+- **Correção relevante:** o MySQL com prepares nativos não aceita o mesmo
+  parâmetro nomeado duas vezes, por isso a busca usa
+  `:busca_titulo` e `:busca_descricao` separados.
+
+### Testes automatizados
+- **Suíte:** `tests/run.php` cobre escape de saída, CSRF, hash/verificação de
+  senha, transições de status, paginação, whitelist de filtros, autorização
+  (IDOR/edição), bloqueio de login e funções de apresentação.
+- **Resultado:** **34/34** testes unitários aprovados.
+- **Integração HTTP:** 20 verificações cobrindo bloqueio, auditoria, filtros,
+  paginação e timeout — **20/20** aprovadas.
+
 ## Auditoria final
 
 - **Data:** 30/11/2026.
-- **Resultado:** 12/12 testes do checklist oficial aprovados (ver `docs/TESTES.md`).
+- **Checklist oficial:** 12/12 testes aprovados (ver `docs/TESTES.md`).
+- **Testes automatizados:** 34/34 aprovados.
+- **Testes de integração HTTP:** 20/20 aprovados.
 - **Revisão de código:** todas as consultas usam prepared statements; todos os
   handlers POST chamam `require_csrf()`; toda saída dinâmica usa `e()` ou é inteiro.
 
 ## Riscos residuais e recomendações
 
-Itens conhecidos, não explorados no MVP por limite de tempo/escopo:
+Itens conhecidos e conscientemente fora do escopo do MVP:
 
 | Item | Gravidade | Recomendação |
 |------|-----------|--------------|
 | `scripts/seed.php` apaga dados existentes | Média (operacional) | Executar apenas em ambiente local; nunca em produção |
 | `display_errors` ligado no PHP local | Baixa | Desligar em produção para não vazar caminhos |
 | Sem HTTPS no ambiente local | Baixa | Usar HTTPS em produção (cookie `Secure` já automático) |
-| Sessão sem expiração por inatividade | Baixa | Desafio adicional: timeout por inatividade |
-| Sem bloqueio após tentativas falhas | Baixa | Desafio adicional: rate limiting/lockout |
-| Sem log de auditoria das ações | Baixa | Desafio adicional: tabela de auditoria |
+| Bloqueio por conta pode ser usado para negar acesso a um e-mail conhecido | Baixa | Combinar com rate limiting por IP e CAPTCHA em produção |
+| `audit_log` cresce sem limite | Baixa | Definir política de retenção/rotação em produção |
+| Timeout de sessão fixo em 30 min | Baixa | Tornar configurável e considerar timeout absoluto |
+| Busca textual sem índice de texto completo | Baixa | Para grandes volumes, usar índice FULLTEXT ou mecanismo dedicado |
 | Credenciais de teste conhecidas | Baixa | Trocar senhas em qualquer ambiente real |
 
 ## Testes de segurança já executados
 
-Ver `docs/TESTES.md` para os resultados detalhados (checklist de 12 itens).
+Ver `docs/TESTES.md` para os resultados detalhados: checklist de 12 itens,
+34 testes unitários e 20 testes de integração HTTP.

@@ -56,6 +56,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ':perfil' => 'funcionario',
             ]);
 
+            $novoId = (int) db()->lastInsertId();
+            audit_log('cadastro', [
+                'user_id'     => $novoId,
+                'entidade'    => 'user',
+                'entidade_id' => $novoId,
+                'detalhe'     => $email,
+            ]);
+
             header('Location: login.php?cadastro=1');
             exit;
         }

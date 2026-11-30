@@ -15,8 +15,12 @@ if (is_admin()) {
     exit;
 }
 
-$chamados = listar_chamados((int) $user['id']);
-$contagem = contar_por_status((int) $user['id']);
+$filtros   = ler_filtros_chamados();
+$porPagina = 8;
+$total     = contar_chamados((int) $user['id'], $filtros);
+$pag       = calcular_paginacao($total, $porPagina, (int) $filtros['pagina']);
+$chamados  = listar_chamados((int) $user['id'], $filtros, $porPagina, $pag['offset']);
+$contagem  = contar_por_status((int) $user['id']);
 
 page_header('Meus chamados');
 ?>
@@ -39,12 +43,17 @@ page_header('Meus chamados');
 
 <section class="card">
     <div class="card-head">
-        <h1>Meus chamados</h1>
+        <div>
+            <h1>Meus chamados</h1>
+            <p class="muted"><?= (int) $pag['total'] ?> chamado(s) encontrado(s)</p>
+        </div>
         <a class="btn" href="novo-chamado.php">Abrir chamado</a>
     </div>
 
+    <?php render_filtros_chamados('dashboard.php', $filtros); ?>
+
     <?php if (!$chamados): ?>
-        <p class="muted">Você ainda não abriu nenhum chamado.</p>
+        <p class="muted">Nenhum chamado encontrado com os filtros atuais.</p>
     <?php else: ?>
         <div class="table-wrap">
             <table class="table">
@@ -83,6 +92,7 @@ page_header('Meus chamados');
                 </tbody>
             </table>
         </div>
+        <?php render_paginacao($pag, $filtros); ?>
     <?php endif; ?>
 </section>
 <?php page_footer(); ?>

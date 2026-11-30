@@ -47,6 +47,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             ':status' => STATUS_PENDENTE,
         ]);
 
+        audit_log('chamado_excluido', [
+            'entidade'    => 'ticket',
+            'entidade_id' => (int) $chamado['id'],
+            'detalhe'     => $chamado['titulo'],
+        ]);
+
         flash_set('Chamado excluído.');
         header('Location: dashboard.php');
         exit;
@@ -86,6 +92,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             ':id'         => (int) $chamado['id'],
             ':uid'        => (int) current_user()['id'],
             ':status'     => STATUS_PENDENTE,
+        ]);
+
+        audit_log('chamado_editado', [
+            'entidade'    => 'ticket',
+            'entidade_id' => (int) $chamado['id'],
+            'detalhe'     => $titulo,
         ]);
 
         flash_set('Chamado atualizado.');

@@ -11,6 +11,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 }
 
 require_csrf();
+
+$user = current_user();
+if ($user) {
+    audit_log('logout', ['user_id' => $user['id'], 'detalhe' => $user['email']]);
+}
+
 logout_user();
 
 header('Location: login.php');

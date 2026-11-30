@@ -48,10 +48,12 @@ $usuarios = [
 // Limpeza e reset de AUTO_INCREMENT ocorrem FORA da transacao.
 // ATENCAO: ALTER TABLE provoca commit implicito no MySQL, por isso nao pode
 // ficar dentro do bloco transacional.
+$pdo->exec('DELETE FROM audit_log');
 $pdo->exec('DELETE FROM tickets');
 $pdo->exec('DELETE FROM users');
 $pdo->exec('ALTER TABLE users AUTO_INCREMENT = 1');
 $pdo->exec('ALTER TABLE tickets AUTO_INCREMENT = 1');
+$pdo->exec('ALTER TABLE audit_log AUTO_INCREMENT = 1');
 
 $pdo->beginTransaction();
 

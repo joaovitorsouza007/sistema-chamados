@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS users (
     email         VARCHAR(150)  NOT NULL,
     password_hash VARCHAR(255)  NOT NULL,
     perfil        ENUM('funcionario','administrador') NOT NULL DEFAULT 'funcionario',
+    failed_attempts INT UNSIGNED NOT NULL DEFAULT 0,
+    locked_until    DATETIME     NULL,
     created_at    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_email (email),
@@ -55,6 +57,32 @@ CREATE TABLE IF NOT EXISTS tickets (
     CONSTRAINT fk_tickets_user
         FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE RESTRICT
+        ON UPDATE CASCADE
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- Tabela: audit_log
+-- Registro de auditoria das acoes dos usuarios (desafio adicional).
+-- user_id e anulavel para preservar o log mesmo se o usuario for removido.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS audit_log (
+    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id     INT UNSIGNED    NULL,
+    acao        VARCHAR(50)     NOT NULL,
+    entidade    VARCHAR(50)     NULL,
+    entidade_id INT UNSIGNED    NULL,
+    detalhe     VARCHAR(255)    NULL,
+    ip          VARCHAR(45)     NULL,
+    created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_audit_user (user_id),
+    KEY idx_audit_acao (acao),
+    KEY idx_audit_created (created_at),
+    CONSTRAINT fk_audit_user
+        FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE SET NULL
         ON UPDATE CASCADE
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4

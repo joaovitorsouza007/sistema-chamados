@@ -59,6 +59,26 @@ painel com indicadores e testes de CRUD/IDOR/XSS.
 revisão de código (consultas parametrizadas, CSRF em todos os POST, escape de
 saída) e registro em `TESTES.md` e `SEGURANCA.md`.
 
+## Etapa 6 — Desafios adicionais e redesenho visual
+
+> "Implemente todos os desafios adicionais da atividade: bloqueio temporário
+> após tentativas de login inválidas, registro de auditoria das ações,
+> expiração de sessão por inatividade, pesquisa/filtragem, paginação e testes
+> automatizados. Mantenha as verificações de segurança no back-end, use apenas
+> dados fictícios e não introduza credenciais reais. Ao final, melhore o visual
+> do sistema com um layout moderno e responsivo. Explique os arquivos alterados,
+> as decisões e como testar."
+
+**Resultado:**
+- `scripts/migrate.php` + `audit_log` + colunas de bloqueio em `users`;
+- `includes/auth.php` com lockout (5 falhas / 15 min) e timeout (30 min);
+- `includes/audit.php` e `public/admin-auditoria.php`;
+- filtros e paginação em `includes/tickets.php`, `dashboard.php` e `admin.php`;
+- `tests/run.php` (34 testes) e 20 testes de integração HTTP;
+- `public/assets/style.css` redesenhado (paleta indigo/slate, cartões, badges,
+  filtros, paginação e responsividade);
+- documentação atualizada (`TESTES.md`, `SEGURANCA.md`, `PLANEJAMENTO.md`, `README.md`).
+
 ## Observações sobre o uso da IA
 
 - O desenvolvimento foi incremental, etapa por etapa, com validação a cada passo.

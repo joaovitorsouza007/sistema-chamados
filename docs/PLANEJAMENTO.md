@@ -46,13 +46,16 @@ possam ser contornadas pela manipulação da interface ou da URL.
 | T16 | README com instruções | ✅ |
 | T17 | Documentação (planejamento, segurança, testes, prompts) | ✅ |
 
-### Could have (desafios adicionais — não implementados por tempo)
+### Could have (desafios adicionais — entregue)
 
-- Bloqueio temporário após tentativas de login inválidas.
-- Registro de auditoria das ações.
-- Expiração de sessão por inatividade.
-- Pesquisa/filtragem e paginação.
-- Testes automatizados.
+| ID | Item | Status |
+|----|------|--------|
+| T18 | Bloqueio temporário após 5 tentativas de login inválidas (15 min) | ✅ |
+| T19 | Registro de auditoria das ações (`audit_log`) + página administrativa | ✅ |
+| T20 | Expiração de sessão por inatividade (30 min) | ✅ |
+| T21 | Pesquisa textual, filtros (status/categoria/prioridade) e paginação | ✅ |
+| T22 | Testes automatizados (34 unitários + 20 de integração HTTP) | ✅ |
+| T23 | Redesenho visual responsivo (paleta, cartões, badges, filtros, paginação) | ✅ |
 
 ## 4. Dependências
 
@@ -72,6 +75,7 @@ T01 Planejamento
      ├─ T13 XSS
      └─ T14 Validação
 T05, T06, T08 → T15 Auditoria → T16/T17 Documentação
+T15 → T18–T23 Desafios adicionais (lockout, auditoria, timeout, filtros, testes, visual)
 ```
 
 ## 5. Arquitetura
@@ -94,18 +98,22 @@ Estrutura de pastas:
 
 ```
 config/     conexão PDO
-includes/   bootstrap, segurança, autenticação, regras de chamados, layout
+includes/   bootstrap, segurança, autenticação, regras de chamados, auditoria, layout
 public/     páginas acessíveis (DocumentRoot)
-scripts/    init.sql e seed.php
+scripts/    init.sql, seed.php e migrate.php
+tests/      suíte automatizada (tests/run.php)
 docs/       documentação
 ```
 
 ## 6. Modelo de dados (resumo)
 
-- `users(id, nome, email UNIQUE, password_hash, perfil ENUM, created_at)`
+- `users(id, nome, email UNIQUE, password_hash, perfil ENUM,
+  failed_attempts, locked_until, created_at)`
 - `tickets(id, user_id FK, titulo, descricao, categoria ENUM, prioridade ENUM,
   status ENUM, resposta, created_at, updated_at)`
+- `audit_log(id, user_id FK NULL, acao, entidade, entidade_id, detalhe, ip, created_at)`
 - Relação **1:N** (um usuário possui vários chamados).
+- `audit_log.user_id` usa `ON DELETE SET NULL` para preservar o histórico.
 
 Detalhes e justificativas em `docs/MODELAGEM.md`.
 
@@ -127,6 +135,12 @@ Detalhes e justificativas em `docs/MODELAGEM.md`.
 - [x] IDOR bloqueado; rotas administrativas protegidas.
 - [x] Perfil não pode ser escalado pelo formulário.
 - [x] Validação obrigatória no servidor.
+- [x] Conta bloqueada por 15 min após 5 tentativas de login inválidas.
+- [x] Sessão expira após 30 min de inatividade, com aviso ao usuário.
+- [x] Ações relevantes registradas em `audit_log`, com página restrita ao admin.
+- [x] Pesquisa, filtros e paginação com valores whitelisted e prepared statements.
+- [x] Suíte automatizada (34 unitários) e testes de integração (20) aprovados.
+- [x] Interface responsiva e consistente em login, painel, chamados e auditoria.
 
 ## 8. Decisões técnicas e justificativas
 
@@ -141,7 +155,13 @@ Detalhes e justificativas em `docs/MODELAGEM.md`.
 | CSRF com `random_bytes` + `hash_equals` | RS07: token imprevisível, comparação em tempo constante. |
 | Escape com `htmlspecialchars` | RS05: impede execução de HTML/JS. |
 | Seed em PHP | Permite `password_hash()` em runtime; nenhuma senha versionada. |
-| CSS mínimo | Avaliação prioriza segurança e validação, não visual. |
+| Bloqueio em `users` (5 falhas / 15 min) | Simples e eficaz; dispensa infraestrutura externa de rate limiting. |
+| Auditoria em tabela própria | Consultável pela aplicação, com filtro e paginação, sem depender de logs do servidor. |
+| Timeout via `last_activity` na sessão | Implementação nativa, sem cron; cada requisição renova o prazo. |
+| Filtros com whitelist + `LIMIT/OFFSET` inteiros | Evita injeção e mantém a paginação previsível. |
+| Busca com dois parâmetros nomeados | MySQL com prepares nativos não aceita o mesmo placeholder duas vezes. |
+| Testes em PHP puro | Sem dependências externas; executam com `php tests/run.php`. |
+| CSS moderno e responsivo | Melhora legibilidade e usabilidade sem alterar as regras de segurança. |
 
 ## 9. Cronograma executado (120 min)
 
@@ -153,3 +173,13 @@ Detalhes e justificativas em `docs/MODELAGEM.md`.
 | 50–80 | Funcional | CRUD, painel, permissões |
 | 80–105 | Auditoria | 12 testes + documentação de segurança |
 | 105–120 | Validação e entrega | Documentação, README, Git |
+
+### Fase extra (pós-MVP): desafios adicionais e redesenho
+
+| Etapa | Entregue |
+|-------|----------|
+| Banco | Migração idempotente (`migrate.php`), `audit_log`, colunas de bloqueio |
+| Segurança | Lockout, timeout de sessão, auditoria de ações |
+| Funcional | Busca, filtros, paginação e página de auditoria |
+| Qualidade | 34 testes unitários + 20 testes de integração HTTP |
+| Visual | Novo CSS responsivo (paleta, cartões, badges, filtros, paginação) |
