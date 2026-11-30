@@ -37,11 +37,30 @@ Aplicação funcional com autenticação, autorização e segurança, garantindo
 
 ```
 .
-├── config/          # Conexão PDO
-├── includes/        # Autenticação, sessão, CSRF, validação
-├── public/          # Páginas acessíveis (login, dashboard, chamados, admin)
-├── scripts/         # Scripts SQL de criação e seed
-├── docs/            # Planejamento, segurança, testes e prompts
+├── config/
+│   └── database.php          # Conexão PDO (singleton)
+├── includes/
+│   ├── bootstrap.php         # Carrega tudo e inicia a sessão
+│   ├── security.php          # XSS, CSRF, validação, flash
+│   ├── auth.php              # Sessão, login/logout, autorização
+│   ├── tickets.php           # Regras e autorização dos chamados
+│   └── layout.php            # Cabeçalho/rodapé compartilhados
+├── public/
+│   ├── index.php             # Redireciona conforme sessão/perfil
+│   ├── login.php             # Login
+│   ├── cadastro.php          # Cadastro (sempre funcionário)
+│   ├── logout.php            # Logout (POST + CSRF)
+│   ├── dashboard.php         # Chamados e indicadores do funcionário
+│   ├── novo-chamado.php      # Abertura de chamado
+│   ├── chamado.php           # Detalhe (com verificação de propriedade)
+│   ├── editar-chamado.php    # Edição/exclusão de chamado pendente
+│   ├── admin.php             # Painel com todos os chamados
+│   ├── admin-chamado.php     # Status, resposta e exclusão (admin)
+│   └── assets/style.css      # Estilo
+├── scripts/
+│   ├── init.sql              # Criação do banco e tabelas
+│   └── seed.php              # Dados iniciais (admin, funcionários, chamados)
+├── docs/                     # Planejamento, modelagem, segurança, testes, prompts
 └── README.md
 ```
 

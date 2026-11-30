@@ -43,10 +43,26 @@ dashboard apos logout: 302 -> http://127.0.0.1:8000/login.php
 login POST sem token CSRF: 403
 ```
 
-## Testes pendentes (próximas etapas)
+## Testes de CRUD, IDOR e XSS (Etapa 4)
 
-- IDOR: funcionário acessando chamado de outro alterando o ID na URL.
-- XSS: inserir HTML/JS na descrição e verificar escape.
-- Manipulação de status por funcionário.
-- Restrição de edição de chamado em atendimento.
-- SQL Injection em formulários.
+| # | Teste | Ação | Esperado | Resultado |
+|---|-------|------|----------|-----------|
+| 1 | Abertura de chamado | Carlos cria chamado | 302 → dashboard; autor/status definidos pelo servidor | ✅ `user_id=2`, `status=pendente` |
+| 2 | Isolamento de listagem | Dashboard de Carlos | Vê os próprios; não vê os da Mariana | ✅ vê "Teste XSS"; não vê "Instalacao de software" |
+| 3 | IDOR | Carlos acessa `chamado.php?id=3` (da Mariana) | 403 | ✅ 403 |
+| 4 | Restrição de edição | Carlos edita chamado `em_atendimento` | 403 | ✅ 403 |
+| 5 | Edição do próprio pendente | Carlos edita seu chamado | Atualiza título/categoria/prioridade | ✅ `Teste XSS editado / rede / alta` |
+| 6 | XSS | Descrição com `<script>` | Saída escapada | ✅ `&lt;script&gt;`, sem script cru |
+| 7 | Visão do admin | Admin abre painel | Vê todos os chamados | ✅ vê Carlos e Mariana |
+| 8 | Alteração de status | Admin: pendente → em atendimento | Status atualizado | ✅ `em_atendimento` |
+| 9 | Transição inválida | Admin: em atendimento → pendente | Rejeitada; status inalterado | ✅ erro exibido; `em_atendimento` |
+| 10 | Resposta do admin | Admin registra resposta | Persistida | ✅ resposta gravada |
+| 11 | Rota admin por funcionário | Carlos GET e POST `admin-chamado.php` | 403; status inalterado | ✅ 403 / 403 / inalterado |
+| 12 | Exclusão pelo admin | Admin exclui chamado | Removido | ✅ 0 registros restantes |
+
+## Testes pendentes (auditoria final)
+
+- SQL Injection em formulários (entradas especiais).
+- CSRF em operações de chamado (POST sem token).
+- Tentativa de alterar `user_id`/`status` via parâmetros manipulados.
+- Revisão geral de código na auditoria de segurança.

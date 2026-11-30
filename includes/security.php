@@ -57,3 +57,31 @@ function post(string $key, string $default = ''): string
 {
     return isset($_POST[$key]) ? trim((string) $_POST[$key]) : $default;
 }
+
+/** Define uma mensagem flash para a proxima requisicao. */
+function flash_set(string $mensagem, string $tipo = 'success'): void
+{
+    $_SESSION['flash'] = ['mensagem' => $mensagem, 'tipo' => $tipo];
+}
+
+/** Consome e retorna a mensagem flash, se houver. */
+function flash_get(): ?array
+{
+    if (empty($_SESSION['flash'])) {
+        return null;
+    }
+
+    $flash = $_SESSION['flash'];
+    unset($_SESSION['flash']);
+
+    return $flash;
+}
+
+/** Renderiza a mensagem flash, se houver. */
+function flash_render(): void
+{
+    $flash = flash_get();
+    if ($flash) {
+        echo '<p class="alert ' . e($flash['tipo']) . '">' . e($flash['mensagem']) . '</p>';
+    }
+}
