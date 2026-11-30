@@ -1,0 +1,21 @@
+# Configurações locais / credenciais
+/config/database.local.php
+.env
+.env.local
+*.local.php
+
+# Logs
+*.log
+
+# Dependências (caso venham a ser usadas)
+vendor/
+node_modules/
+
+# Sistema operacional / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.bak
+*.tmp
