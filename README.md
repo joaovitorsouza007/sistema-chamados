@@ -159,6 +159,7 @@ foram executados contra o servidor local e estão registrados em
 - `docs/SEGURANCA.md` — medidas de segurança e justificativas
 - `docs/TESTES.md` — resultados dos testes de segurança
 - `docs/PROMPTS.md` — principais prompts utilizados
+- `docs/QUESTIONARIO.md` — respostas do questionário de verificação de aprendizagem
 
 ## Autor
 
