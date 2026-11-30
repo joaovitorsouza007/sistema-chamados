@@ -45,21 +45,53 @@ Aplicação funcional com autenticação, autorização e segurança, garantindo
 └── README.md
 ```
 
-## Instalação (a preencher na etapa de implementação)
+## Requisitos
+
+- PHP 8.1+ (testado em 8.2.35)
+- MySQL 8.0+
+- Extensão PDO MySQL habilitada
+
+## Instalação e execução
 
 ```bash
 # 1. Criar o banco e as tabelas
 mysql -u root -p < scripts/init.sql
 
-# 2. Configurar credenciais em config/database.php
+# 2. Popular com dados de exemplo (admin, funcionários e chamados)
+php scripts/seed.php
 
 # 3. Subir o servidor embutido do PHP
-php -S localhost:8000 -t public
+php -S 127.0.0.1:8000 -t public
 ```
+
+Acesse http://127.0.0.1:8000 e faça login.
+
+### Credenciais de teste (dados fictícios)
+
+| Perfil | E-mail | Senha |
+|--------|--------|-------|
+| Administrador | `roberto@empresa.com` | `Admin@123` |
+| Funcionário | `carlos@empresa.com` | `Carlos@123` |
+| Funcionário | `mariana@empresa.com` | `Mariana@123` |
+
+### Configuração de conexão
+
+As credenciais são lidas de variáveis de ambiente, com valores padrão locais:
+
+| Variável | Padrão |
+|----------|--------|
+| `DB_HOST` | `127.0.0.1` |
+| `DB_PORT` | `3306` |
+| `DB_NAME` | `sistema_chamados` |
+| `DB_USER` | `root` |
+| `DB_PASS` | (vazio) |
+
+> Em produção, defina as variáveis de ambiente e nunca versione senhas reais.
 
 ## Documentação
 
 - `docs/PLANEJAMENTO.md` — backlog técnico e decisões de arquitetura
+- `docs/MODELAGEM.md` — modelagem relacional e justificativas
 - `docs/SEGURANCA.md` — medidas de segurança e justificativas
 - `docs/TESTES.md` — resultados dos testes de segurança
 - `docs/PROMPTS.md` — principais prompts utilizados
